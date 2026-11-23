@@ -41,6 +41,7 @@
 
   function beatsLabel(beats) {
     if (beats === 0.5) return "半拍";
+    if (beats === 1 / 3) return "⅓ 拍";
     const fractions = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
     const fraction = fractions[beats % 1];
     if (fraction) return `${Math.floor(beats) || ""}${fraction} 拍`;

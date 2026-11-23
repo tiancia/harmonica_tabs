@@ -237,6 +237,15 @@ window.HARMONICA_SONGS = [
     tags: ["A 调口琴", "需要压音"],
     phrases: [],
   },
+  {
+    id: "where-we-met",
+    title: "我们好像在哪见过",
+    credit: "小柯 词曲 · 杨宗纬、叶蓓 演唱",
+    description: "「我」在第四拍吹第 7 孔，「们」换第 8 孔吸气，各半拍。秋天一段从「好」开始转入高音区，点这个字就能跳到对应孔位。",
+    tags: ["A 调口琴", "无需压音", "4/4 拍"],
+    lyricsUnderNotes: true,
+    phrases: makeWhereWeMetPhrases(),
+  },
 ];
 
 // 逐字谱固定到指定版本，唱词与曲目匹配后才写入缓存。
@@ -523,6 +532,102 @@ function makeIfLoveHadProvidencePhrases() {
         [[4, 3, { tie: true }]],
         [[-3, 3, { bend: 2 }]],
         [[-3, 3, { bend: 2, tie: true }]],
+      ],
+    },
+  ];
+}
+
+function makeWhereWeMetPhrases() {
+  // 孙世彦人声谱从降 B 移至 D（1=D5）。低 6=-4，中音 1=-5，2=6，3=-6，
+  // 5=7，6=-8，7=8。高音 1=-9，2=9，3=-10，5=10。
+  // 按唱句分行。弱起与上一行的末尾同属一个小节，换行处连续计拍。
+  const titleLyrics = Array.from("我们好像在哪见过", (char, index) => ({ char, notes: [index] }));
+  const pickup = [[7, 0.5], [-8, 0.5]];
+  const lowQuestion = [
+    pickup,
+    [[-6, 0.5], [7, 0.5], [7, 0.5], [-6, 0.5], [-8, 0.5], [7, 1], [-8, 0.5]],
+    [[8, 1.5], [7, 0.5], [-6, 1]],
+  ];
+  const lowAnswerStart = [
+    [[6, 0.5], [-6, 0.5]],
+    [[6, 0.5], [-5, 0.5], [6, 0.5], [-4, 0.5], [6, 0.5], [-5, 1], [-6, 0.5]],
+  ];
+  const springAnswer = [...lowAnswerStart, [[7, 1.5], [-6, 0.5], [6, 1.5]]];
+  const winterAnswer = [...lowAnswerStart, [[7, 1.5], [6, 0.5], [-6, 1.5]]];
+  const lowDuetStart = [
+    [[-5, 0.5]],
+    [[-4, 0.5], [-8, 1.5], [0, 1], [7, 0.5], [-8, 0.5]],
+  ];
+  const heldResponse = [[0, 0.5], [7, 0.5], [7, 0.25, { tie: true }], [-6, 0.75], [-6, 1, { tie: true }]];
+  const shortResponse = [...heldResponse, [0, 0.5], [-5, 0.5]];
+  const lowCadence = [[-8, 0.25], [7, 0.25], [7, 0.5], [7, 2, { tie: true }]];
+
+  const highTitleBar = [[9, 0.5], [-10, 0.5], [-10, 0.5], [9, 0.5], [10, 0.5], [-10, 1], [-10, 0.5]];
+  function highQuestion(lastBeats) {
+    return [pickup, highTitleBar, [[10, 1.5], [-10, 0.5], [-10, lastBeats]]];
+  }
+  const highAnswerPickup = [[-8, 0.5], [-9, 0.5]];
+  const highAnswerBar = [[9, 0.5], [-9, 0.5], [-8, 0.5], [-10, 0.5], [9, 0.5], [-9, 1], [-10, 0.5]];
+  const highDuetPickup = [[-9, 0.5]];
+  const highAlternatingBar = [[9, 0.5], [-9, 0.5], [9, 0.5], [-9, 0.5], [9, 0.5], [-9, 0.5], [-9, 0.5], [9, 0.5]];
+  const highDuetAnswer = [[-10, 1], [10, 1], [-10, 1.5], [-8, 0.5]];
+  const highDuetRun = [[9, 0.5], [-9, 0.5], [-8, 0.5], [-10, 0.5], [9, 0.5], [-9, 0.5], [-8, 0.5], [9, 0.5]];
+  const heldAcrossBar = [[9, 2, { tie: true }], [9, 1], [9, 1]];
+
+  function verse(section, question, answer, duet) {
+    return [
+      { section, label: `${section} · 起句`, bars: question, lyrics: titleLyrics },
+      { label: `${section} · 应句`, bars: answer },
+      { label: `${section} · 对唱`, bars: duet },
+    ];
+  }
+
+  return [
+    ...verse("春天", lowQuestion, springAnswer, [
+      ...lowDuetStart, shortResponse,
+      [[-6, 0.5], [6, 1.5], [0, 1], [6, 0.5], [-5, 0.5]],
+      [[0, 0.5], [-6, 0.25], [6, 0.25], [6, 2]],
+    ]),
+    ...verse("夏天", lowQuestion, springAnswer, [
+      ...lowDuetStart,
+      [...heldResponse, [0, 1 / 3], [-6, 1 / 3], [-5, 1 / 3]],
+      [[-6, 0.5], [6, 1.5], [0, 0.5], [6, 0.5], [6, 0.5], [-6, 0.5]],
+      lowCadence,
+    ]),
+    ...verse("秋天", highQuestion(1), [
+      highAnswerPickup, highAnswerBar, [[9, 1.5], [-10, 0.5], [9, 1.5]],
+    ], [
+      highDuetPickup,
+      [[-8, 0.5], [-9, 0.5], [9, 0.5], [-9, 0.5], [9, 0.5], [-9, 1], [9, 0.5]],
+      highDuetAnswer, highDuetRun, heldAcrossBar,
+      [[-9, 2], [0, 1]], // 略去器乐间奏，留一拍换气，再接冬天的弱起。
+    ]),
+    ...verse("冬天", lowQuestion, winterAnswer, [
+      ...lowDuetStart, shortResponse,
+      [[-6, 0.5], [6, 0.5], [6, 2, { tie: true }], [6, 0.5], [-6, 0.5]],
+      lowCadence,
+    ]),
+    ...verse("童年", highQuestion(1), [
+      highAnswerPickup,
+      [[9, 0.5], [-9, 0.5], [-8, 0.5], [-10, 0.5], [9, 0.5], [-9, 0.5], [-8, 0.5], [-10, 0.5]],
+      [[9, 1], [-10, 1], [9, 1.5]],
+    ], [
+      highDuetPickup, highAlternatingBar, highDuetAnswer, highDuetRun,
+      [[-9, 1], [9, 1], [9, 1]],
+    ]),
+    ...verse("今生", highQuestion(1.5), [
+      [[-9, 0.5]], highAnswerBar, [[9, 1.5], [-10, 0.5], [9, 2]],
+    ], [
+      highAlternatingBar, [[-10, 1], [10, 1], [-10, 2]],
+      highDuetRun, heldAcrossBar, [[-9, 3]],
+    ]),
+    {
+      section: "尾声", label: "尾声 · 合唱",
+      lyrics: [...titleLyrics.slice(0, -1), { char: "过", notes: [7, 8, 9] }],
+      bars: [
+        pickup,
+        [[9, 0.5], [-10, 0.5], [-10, 0.5], [9, 0.5], [10, 0.75], [-10, 0.25], [-10, 1, { tie: true }]],
+        [[-10, 4, { tie: true }]],
       ],
     },
   ];
