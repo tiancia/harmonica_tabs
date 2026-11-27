@@ -54,11 +54,12 @@
   // 第一遍「知」跨过小节线，「音」随后重新起音。间奏留一小节，接下一段弱起。
   const firstChorusEnding = [chorusCadence, [tie(7, 0.5), [7, 3.5]], [[0, 3.5]]];
   const laterChorusEnding = [chorusCadence, [[7, 2], [0, 0.5]]];
-  function chorus(section, highBars, ending, lyrics) {
+  const highPhraseHolds = [18, 32, 34, 39];
+  function chorus(section, highBars, highHolds, ending, previewLyrics) {
     return [
-      { section, label: `${section} · 上句`, bars: [...chorusOpening, ...highBars] },
-      { label: `${section} · 下句`, bars: chorusResponse },
-      { label: `${section} · 收句`, bars: ending, lyrics },
+      { section, label: `${section} · 上句`, bars: [...chorusOpening, ...highBars], lyricHolds: highHolds },
+      { label: `${section} · 下句`, bars: chorusResponse, lyricHolds: [18, 21, 27] },
+      { label: `${section} · 收句`, bars: ending, lyricHolds: [4, 8], previewLyrics },
     ];
   }
 
@@ -69,19 +70,19 @@
     description: "开头的「你」「和」分别吹第 5、6 孔，各占 ¼ 拍。接着在第 6 孔吸一拍，吹出「我」。可以先选每分钟 60 拍练习。",
     tags: ["A 调口琴", "无需压音", "4/4 拍"],
     lyricsUnderNotes: true,
-    phrases: [
-      { section: "主歌一", label: "主歌一 · 起句", bars: verseOpening, lyrics: openingWords },
+    ...scoreWithLrcLibLyrics([
+      { section: "主歌一", label: "主歌一 · 起句", bars: verseOpening, previewLyrics: openingWords },
       { label: "主歌一 · 应句", bars: firstAnswer },
-      { label: "主歌一 · 收句", bars: verseEnding(verseCadence, 1.5), lyrics: [{ char: "共", notes: [9] }, { char: "鸣", notes: [10] }] },
+      { label: "主歌一 · 收句", bars: verseEnding(verseCadence, 1.5), previewLyrics: [{ char: "共", notes: [9] }, { char: "鸣", notes: [10] }] },
       { section: "主歌二", label: "主歌二 · 起句", bars: verseOpening },
       { label: "主歌二 · 应句", bars: laterAnswer },
       { label: "主歌二 · 收句", bars: verseEnding(verseCadence, 0.5) },
-      ...chorus("副歌一", highPhrase, firstChorusEnding, [{ char: "知", notes: [7, 8, 9] }, { char: "音", notes: [10] }]),
-      { section: "主歌三", label: "主歌三 · 起句", bars: verseOpening, lyrics: openingWords },
+      ...chorus("副歌一", highPhrase, highPhraseHolds, firstChorusEnding, [{ char: "知", notes: [7, 8, 9] }, { char: "音", notes: [10] }]),
+      { section: "主歌三", label: "主歌三 · 起句", bars: verseOpening, previewLyrics: openingWords },
       { label: "主歌三 · 应句", bars: laterAnswer },
       { label: "主歌三 · 收句", bars: verseEnding(thirdVerseCadence, 0.5) },
-      ...chorus("副歌二", highPhrase, laterChorusEnding, [{ char: "知", notes: [7, 8] }, { char: "音", notes: [9] }]),
-      ...chorus("末段副歌", finalHighPhrase, laterChorusEnding),
+      ...chorus("副歌二", highPhrase, highPhraseHolds, laterChorusEnding, [{ char: "知", notes: [7, 8] }, { char: "音", notes: [9] }]),
+      ...chorus("末段副歌", finalHighPhrase, [18, 32], laterChorusEnding),
       {
         section: "尾声", label: "尾声 · 收句",
         bars: [
@@ -89,9 +90,9 @@
           [[-8, 1.5], [-8, 0.25], [8, 0.25], [-8, 0.5], [7, 0.25], [-6, 1.25]],
           [[7, 1.5], [7, 2.5]], [tie(7, 4)],
         ],
-        lyrics: [{ char: "相", notes: [9] }, { char: "认", notes: [10, 11] }],
+        previewLyrics: [{ char: "相", notes: [9] }, { char: "认", notes: [10, 11] }],
       },
-    ],
+    ], 31806669, 0x2920a0cd),
   };
   const songs = window.HARMONICA_SONGS;
   const nextIndex = songs.findIndex((item) => item.id === "if-love-had-providence");

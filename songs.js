@@ -11,6 +11,7 @@ window.HARMONICA_SONGS = [
     credit: "J. P. Ordway 曲 · 入门主旋律",
     description: "熟悉的旋律，慢慢吹。先试着吹好第一句。",
     tags: ["A 调口琴", "无需压音"],
+    lyricsUnderNotes: true,
     phrases: [
       {
         // 简谱原谱：5 3̇5 i— | 6 i 5— | 5 1̇2̇3 2̇1 | 2———
@@ -31,7 +32,7 @@ window.HARMONICA_SONGS = [
           { char: "草", notes: [8, 9] },
           { char: "碧", notes: [10] },
           { char: "连", notes: [11] },
-          { char: "天", notes: [12] },
+          { char: "天", notes: [12, 13] },
           { char: "。", notes: [] },
         ],
         bars: [
@@ -85,7 +86,7 @@ window.HARMONICA_SONGS = [
           { char: "交", notes: [9] },
           { char: "半", notes: [10] },
           { char: "零", notes: [11, 12, 13] },
-          { char: "落", notes: [14] },
+          { char: "落", notes: [14, 15] },
           { char: "。", notes: [] },
         ],
         bars: [
@@ -130,6 +131,7 @@ window.HARMONICA_SONGS = [
     credit: "苏格兰民歌 · 彭斯词 · 邓映易译配",
     description: "教材原谱为 F 大调，这份 A 调口琴谱移至 D 大调。开头的「怎」在第二拍后半拍吹第 4 孔，「能」落在下一小节第一拍，换第 5 孔吸气。",
     tags: ["A 调口琴", "无需压音", "2/4 拍"],
+    lyricsUnderNotes: true,
     // 实音 1=D5：低 5=4，低 6=-4，1=-5，2=6，3=-6，5=7，6=-8，高 1=-9。
     // 各句从半拍弱起开始，到下一次弱起之前结束。分行处的小节连续计拍。
     phrases: [
@@ -218,7 +220,7 @@ window.HARMONICA_SONGS = [
     description: "从「慌」起吹。这个字先吹第 8 孔，再吸同一孔，两音各占 ¼ 拍。「嘛」落在下一小节第一拍，吸第 7 孔一整拍。",
     tags: ["A 调口琴", "无需压音", "2/4 拍"],
     lyricsUnderNotes: true,
-    phrases: makeHuangShaZiMaPhrases(),
+    ...scoreWithLrcLibLyrics(makeHuangShaZiMaPhrases(), 40328181, 0x1506cedd),
   },
   {
     id: "if-love-had-providence",
@@ -244,20 +246,22 @@ window.HARMONICA_SONGS = [
     description: "「我」在第四拍吹第 7 孔，「们」换第 8 孔吸气，各半拍。秋天一段从「好」开始转入高音区，点这个字就能跳到对应孔位。",
     tags: ["A 调口琴", "无需压音", "4/4 拍"],
     lyricsUnderNotes: true,
-    phrases: makeWhereWeMetPhrases(),
+    ...scoreWithLrcLibLyrics(makeWhereWeMetPhrases(), 7897039, 0x73375365, (text) =>
+      // 跳过两行片头信息。依简谱合并儿化音，并校正末段倒置的两个字。
+      text.split(/\r?\n/).slice(2).join("\n").replaceAll("哪儿", "哪").replace("像就", "就像")
+    ),
   },
 ];
 
-// 逐字谱固定到指定版本，唱词与曲目匹配后才写入缓存。
-function makeTimedLyricsLoader(cacheKey, url, applyLyrics) {
+// 唱词与谱面匹配后才写入缓存。失败的请求可从页面重试。
+function makeCachedLyricsLoader(cacheKey, url, readText, applyLyrics) {
   async function readLyrics() {
     try {
       if (applyLyrics(localStorage.getItem(cacheKey))) return;
     } catch { /* 浏览器可能禁用了本地存储。 */ }
     const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error("歌词未载入");
-    const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
-    const text = Array.from(xml.querySelectorAll("p > span[begin]"), (word) => word.textContent.trim()).join("");
+    const text = await readText(response);
     if (!applyLyrics(text)) throw new Error("唱词与谱面不匹配");
     try { localStorage.setItem(cacheKey, text); } catch { /* 当前页面仍可使用已载入的唱词。 */ }
   }
@@ -269,6 +273,69 @@ function makeTimedLyricsLoader(cacheKey, url, applyLyrics) {
     });
     return request;
   };
+}
+
+function makeTimedLyricsLoader(cacheKey, url, applyLyrics) {
+  return makeCachedLyricsLoader(cacheKey, url, async (response) => {
+    const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
+    return Array.from(xml.querySelectorAll("p > span[begin]"), (word) => word.textContent.trim()).join("");
+  }, applyLyrics);
+}
+
+function scoreWithLrcLibLyrics(phrases, recordId, textHash, arrange = (text) => text) {
+  // 每个有声起音取一字。谱中已标记的续音和手工核对的同字转音都归到上一字。
+  const groups = phrases.map(({ bars, lyricHolds = [] }) => {
+    const syllables = [];
+    bars.flat().forEach(([hole, , meta], index) => {
+      if (!hole) return;
+      if (meta?.tie || lyricHolds.includes(index)) syllables.at(-1).push(index);
+      else syllables.push([index]);
+    });
+    return syllables;
+  });
+  const syllableCount = groups.reduce((sum, phrase) => sum + phrase.length, 0);
+
+  async function readText(response) {
+    const { plainLyrics } = await response.json();
+    // 两份唱词使用繁体。按本谱本的简体字形显示，保留原有分句。
+    const variants = [
+      "愛爱 憊惫 別别 觸触 燈灯 動动 風风 負负 個个 給给 還还 話话 會会 間间 節节 靜静",
+      "開开 來来 離离 瞭了 靈灵 輪轮 滿满 麼么 們们 夢梦 鳴鸣 濘泞 飄飘 親亲 輕轻 請请",
+      "讓让 認认 榮荣 聲声 時时 數数 樹树 誰谁 順顺 說说 歲岁 聽听 萬万 為为 穩稳 細细",
+      "鮮鲜 謝谢 壓压 陽阳 陰阴 應应 於于 與与 遠远 願愿 雲云 運运 這这 著着 總总",
+    ].join(" ");
+    const simplified = new Map(variants.split(" ").map((pair) => [...pair]));
+    return Array.from(arrange(plainLyrics), (char) => simplified.get(char) || char)
+      .join("").replace(/[^\p{Script=Han}]+/gu, " ").trim();
+  }
+
+  function applyLyrics(text) {
+    if (!text || text.replaceAll(" ", "").length !== syllableCount) return false;
+    // 固定已核对文本的 FNV-1a 校验值。同样长的其他版本也可能从某一拍开始错位。
+    let hash = 0x811c9dc5;
+    for (const char of text) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
+    if ((hash >>> 0) !== textHash) return false;
+
+    let cursor = 0;
+    phrases.forEach((phrase, phraseIndex) => {
+      const lyrics = [];
+      for (const notes of groups[phraseIndex]) {
+        if (text[cursor] === " ") {
+          if (lyrics.length) lyrics.push({ char: "　", notes: [] });
+          cursor++;
+        }
+        lyrics.push({ char: text[cursor++], notes });
+      }
+      phrase.lyrics = lyrics;
+    });
+    return true;
+  }
+
+  const loadLyrics = makeCachedLyricsLoader(
+    `ten-hole-songbook.lrclib.${recordId}.${textHash.toString(16)}`,
+    `https://lrclib.net/api/get/${recordId}`, readText, applyLyrics,
+  );
+  return { phrases, loadLyrics };
 }
 
 function makeHuangShaZiMaPhrases() {
@@ -323,9 +390,13 @@ function makeHuangShaZiMaPhrases() {
     [[6, 1]],
   ];
 
+  // 各句的转音位置从 0 起算，两遍主歌和同旋律的副歌共用。
+  const chorusOpeningHolds = [1, 6, 8, 19];
+  const firstEndingHolds = [1, 3, 6, 8, 17, 19];
+  const verseOpeningHolds = [5, 7, 11, 17, 19, 21];
   const phrases = [
-    { section: "开场副歌", label: "开场副歌 · 上句", bars: chorusOpening(-7), lyrics: titleLyrics },
-    { label: "开场副歌 · 下句", bars: [...firstEnding, [[-6, 1], [0, 1]], [[0, 2]]] },
+    { section: "开场副歌", label: "开场副歌 · 上句", bars: chorusOpening(-7), lyricHolds: chorusOpeningHolds, previewLyrics: titleLyrics },
+    { label: "开场副歌 · 下句", bars: [...firstEnding, [[-6, 1], [0, 1]], [[0, 2]]], lyricHolds: firstEndingHolds },
   ];
   for (const pass of ["一", "二"]) {
     const verse = `主歌${pass}`;
@@ -333,14 +404,14 @@ function makeHuangShaZiMaPhrases() {
     // 第一遍留一拍换气再回主歌，第二遍收在最后一个唱音。
     const finalBar = pass === "一" ? [[6, 1], [0, 1]] : [[6, 1]];
     phrases.push(
-      { section: verse, label: `${verse} · 第一句`, bars: verseOpening },
-      { label: `${verse} · 第二句`, bars: verseFirstEnding },
-      { label: `${verse} · 第三句`, bars: verseOpening },
-      { label: `${verse} · 第四句`, bars: verseSecondEnding },
-      { section: chorus, label: `${chorus} · 第一句`, bars: chorusOpening(-7), lyrics: titleLyrics },
-      { label: `${chorus} · 第二句`, bars: [...firstEnding, [[-6, 1]]] },
-      { label: `${chorus} · 第三句`, bars: chorusOpening(-6), lyrics: titleLyrics },
-      { label: `${chorus} · 第四句`, bars: [...secondEnding, finalBar] },
+      { section: verse, label: `${verse} · 第一句`, bars: verseOpening, lyricHolds: verseOpeningHolds },
+      { label: `${verse} · 第二句`, bars: verseFirstEnding, lyricHolds: [4, 14] },
+      { label: `${verse} · 第三句`, bars: verseOpening, lyricHolds: verseOpeningHolds },
+      { label: `${verse} · 第四句`, bars: verseSecondEnding, lyricHolds: [4, 10, 12, 14, 16] },
+      { section: chorus, label: `${chorus} · 第一句`, bars: chorusOpening(-7), lyricHolds: chorusOpeningHolds, previewLyrics: titleLyrics },
+      { label: `${chorus} · 第二句`, bars: [...firstEnding, [[-6, 1]]], lyricHolds: firstEndingHolds },
+      { label: `${chorus} · 第三句`, bars: chorusOpening(-6), lyricHolds: chorusOpeningHolds, previewLyrics: titleLyrics },
+      { label: `${chorus} · 第四句`, bars: [...secondEnding, finalBar], lyricHolds: [1, 3, 6, 8, 18] },
     );
   }
   return phrases;
@@ -574,11 +645,11 @@ function makeWhereWeMetPhrases() {
   const highDuetRun = [[9, 0.5], [-9, 0.5], [-8, 0.5], [-10, 0.5], [9, 0.5], [-9, 0.5], [-8, 0.5], [9, 0.5]];
   const heldAcrossBar = [[9, 2, { tie: true }], [9, 1], [9, 1]];
 
-  function verse(section, question, answer, duet) {
+  function verse(section, question, answer, duet, duetHolds = []) {
     return [
-      { section, label: `${section} · 起句`, bars: question, lyrics: titleLyrics },
+      { section, label: `${section} · 起句`, bars: question, previewLyrics: titleLyrics },
       { label: `${section} · 应句`, bars: answer },
-      { label: `${section} · 对唱`, bars: duet },
+      { label: `${section} · 对唱`, bars: duet, lyricHolds: duetHolds },
     ];
   }
 
@@ -587,13 +658,13 @@ function makeWhereWeMetPhrases() {
       ...lowDuetStart, shortResponse,
       [[-6, 0.5], [6, 1.5], [0, 1], [6, 0.5], [-5, 0.5]],
       [[0, 0.5], [-6, 0.25], [6, 0.25], [6, 2]],
-    ]),
+    ], [20]),
     ...verse("夏天", lowQuestion, springAnswer, [
       ...lowDuetStart,
       [...heldResponse, [0, 1 / 3], [-6, 1 / 3], [-5, 1 / 3]],
       [[-6, 0.5], [6, 1.5], [0, 0.5], [6, 0.5], [6, 0.5], [-6, 0.5]],
       lowCadence,
-    ]),
+    ], [21]),
     ...verse("秋天", highQuestion(1), [
       highAnswerPickup, highAnswerBar, [[9, 1.5], [-10, 0.5], [9, 1.5]],
     ], [
@@ -606,7 +677,7 @@ function makeWhereWeMetPhrases() {
       ...lowDuetStart, shortResponse,
       [[-6, 0.5], [6, 0.5], [6, 2, { tie: true }], [6, 0.5], [-6, 0.5]],
       lowCadence,
-    ]),
+    ], [19]),
     ...verse("童年", highQuestion(1), [
       highAnswerPickup,
       [[9, 0.5], [-9, 0.5], [-8, 0.5], [-10, 0.5], [9, 0.5], [-9, 0.5], [-8, 0.5], [-10, 0.5]],
@@ -623,7 +694,7 @@ function makeWhereWeMetPhrases() {
     ]),
     {
       section: "尾声", label: "尾声 · 合唱",
-      lyrics: [...titleLyrics.slice(0, -1), { char: "过", notes: [7, 8, 9] }],
+      previewLyrics: [...titleLyrics.slice(0, -1), { char: "过", notes: [7, 8, 9] }],
       bars: [
         pickup,
         [[9, 0.5], [-10, 0.5], [-10, 0.5], [9, 0.5], [10, 0.75], [-10, 0.25], [-10, 1, { tie: true }]],
