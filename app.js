@@ -53,6 +53,120 @@
     return `第 ${Math.abs(hole)} 孔 · ${hole > 0 ? "吹气" : "吸气"}`;
   }
 
+  function initPitchChart() {
+    // 标准 A 调 Richter，按 1～10 孔排列。MIDI 69 是 A4。
+    const blowMidi = [57, 61, 64, 69, 73, 76, 81, 85, 88, 93];
+    const drawMidi = [59, 64, 68, 71, 74, 78, 80, 83, 86, 90];
+    const pitchNames = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+    const scaleDegrees = ["1", "♯1", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"];
+    const registers = ["低音", "中音", "高音", "倍高音"];
+    const dialog = $("pitch-dialog");
+    const chart = $("pitch-map");
+    const readout = $("pitch-readout");
+    let selectedKey = null;
+    let audio = null;
+    let tone = null;
+
+    function selectKey(key) {
+      selectedKey?.removeAttribute("aria-current");
+      selectedKey = key;
+      key?.setAttribute("aria-current", "true");
+      if (key) {
+        readout.replaceChildren(key.dataset.action + "　", makeElement("span", "pitch-scale", key.dataset.notation));
+      } else {
+        readout.textContent = "当前是休止，点任意音名试听。";
+      }
+    }
+
+    function stopTone() {
+      if (tone) tone.stop();
+      tone = null;
+    }
+
+    function playTone(midi) {
+      stopTone();
+      try {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        audio ??= new Audio();
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        const start = audio.currentTime;
+        oscillator.type = "triangle";
+        oscillator.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(0.16, start + 0.03);
+        gain.gain.setValueAtTime(0.16, start + 0.58);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.78);
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+        oscillator.onended = () => {
+          oscillator.disconnect();
+          gain.disconnect();
+          if (tone === oscillator) tone = null;
+        };
+        tone = oscillator;
+        oscillator.start(start);
+        oscillator.stop(start + 0.8);
+        if (audio.state !== "running") {
+          audio.resume().catch(() => {
+            if (tone !== oscillator) return;
+            stopTone();
+            readout.append("　当前浏览器无法试听。");
+          });
+        }
+      } catch {
+        readout.append("　当前浏览器无法试听。");
+      }
+    }
+
+    function makeKey(hole, bend = 0) {
+      const natural = (hole > 0 ? blowMidi : drawMidi)[Math.abs(hole) - 1];
+      const midi = natural - bend;
+      const pitch = pitchNames[midi % 12] + (Math.floor(midi / 12) - 1);
+      const tab = `${hole}${"'".repeat(bend)}`;
+      const action = noteAction(hole) + (bend ? ` · 压低 ${bend} 个半音` : "");
+      const fromLowA = midi - blowMidi[0];
+      const degree = registers[Math.floor(fromLowA / 12)] + scaleDegrees[fromLowA % 12];
+      const key = makeElement("button", `pitch-key ${hole > 0 ? "blow" : "draw"}`);
+      key.type = "button";
+      key.id = `pitch-${hole}-${bend}`;
+      key.setAttribute("aria-label", `试听${action}，${pitch}`);
+      key.dataset.action = action;
+      key.dataset.notation = `${pitch} · ${degree}（1=A4）`;
+      key.append(makeElement("strong", "", pitch), makeElement("small", "", tab));
+      key.addEventListener("click", () => {
+        selectKey(key);
+        playTone(midi);
+      });
+      return key;
+    }
+
+    for (let number = 1; number <= blowMidi.length; number += 1) {
+      // 窄屏把琴分为上下两排，第二排也需要行标题。
+      if (number === 6) chart.append(chart.firstElementChild.cloneNode(true));
+      const column = makeElement("div", "pitch-column");
+      const bends = makeElement("div", "pitch-bends");
+      const bendHole = maxBends[number] ? number : -number;
+      const depth = maxBends[bendHole] || 0;
+      for (let bend = 1; bend <= depth; bend += 1) bends.append(makeKey(bendHole, bend));
+      if (!depth) bends.append(makeElement("span", "pitch-empty", "—"));
+      column.append(makeElement("span", "pitch-hole", number), makeKey(number), makeKey(-number), bends);
+      chart.append(column);
+    }
+
+    $("open-pitch-chart").addEventListener("click", () => {
+      if (playing) stopPlayback("查看孔位发音图时已暂停指谱。");
+      const [hole, , meta] = notes[currentIndex];
+      selectKey($(`pitch-${hole}-${meta?.bend || 0}`));
+      dialog.showModal();
+      dialog.querySelector(".pitch-content").scrollTop = 0;
+      selectedKey?.scrollIntoView({ block: "nearest" });
+    });
+    dialog.addEventListener("close", stopTone);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stopTone(); });
+    window.addEventListener("pagehide", stopTone);
+  }
+
   function serializeTabs(phrases) {
     return phrases.map((phrase) => phrase.bars.map((bar) => bar.map(([hole, beats, meta = {}]) =>
       `${meta.tie ? "~" : ""}${hole || "休"}${"'".repeat(meta.bend || 0)}${beats === 1 ? "" : `:${beats}`}`,
@@ -181,7 +295,7 @@
     Array.from(elements.harmonica.children).forEach((element, i) => {
       element.classList.toggle("is-active", i + 1 === Math.abs(hole));
     });
-    elements.harmonica.setAttribute("aria-label", `口琴孔位示意图，${noteAction(hole)}${meta.bend ? `，压低 ${meta.bend} 个半音` : ""}`);
+    $("open-pitch-chart").setAttribute("aria-label", `查看孔位发音图，当前${noteAction(hole)}${meta.bend ? `，压低 ${meta.bend} 个半音` : ""}`);
     if (automatic || follow) revealNote(current);
   }
 
@@ -475,6 +589,7 @@
   }
   loadImportedSong();
   initSongList();
+  initPitchChart();
   renderSong("farewell");
   const practicePanelObserver = new ResizeObserver(() => {
     elements.playable.style.setProperty("--practice-panel-height", `${elements.practicePanel.getBoundingClientRect().height}px`);
@@ -505,10 +620,12 @@
     });
   });
   $("close-guide").addEventListener("click", () => elements.dialog.close());
-  elements.dialog.addEventListener("click", (event) => {
-    if (event.target !== elements.dialog) return;
-    const bounds = elements.dialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) elements.dialog.close();
+  [elements.dialog, $("pitch-dialog")].forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    });
   });
 
   $("edit-tabs").addEventListener("click", () => {

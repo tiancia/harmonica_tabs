@@ -87,7 +87,10 @@
         <div id="playable-content">
           <section class="practice-panel" aria-label="当前孔位提示">
             <div class="current-note" id="current-note" aria-live="polite" aria-atomic="true"><span class="current-caption">现在吹这里</span><div><strong id="current-tab" class="blow">6</strong><span id="current-action">第 6 孔 · 吹气<small>保持 1 拍</small></span></div></div>
-            <div class="harmonica-wrap"><div class="harmonica" id="harmonica" aria-label="口琴孔位示意图"></div><div class="orientation"><span>左边 · 低音</span><span>孔号朝上</span><span>右边 · 高音</span></div></div>
+            <button class="harmonica-wrap" id="open-pitch-chart" type="button" aria-label="查看孔位发音图" aria-haspopup="dialog" aria-controls="pitch-dialog">
+              <span class="harmonica" id="harmonica" aria-hidden="true"></span>
+              <span class="orientation"><span>左边 · 低音</span><span>孔号朝上 · <span class="chart-link">孔位发音图</span></span><span>右边 · 高音</span></span>
+            </button>
             <div class="note-navigation"><span id="note-position">第 1 / 58 音</span><div><button id="previous-note" class="icon-button" type="button" aria-label="上一音" disabled>‹</button><button id="next-note" class="icon-button" type="button" aria-label="下一音">›</button></div></div>
           </section>
 
@@ -116,6 +119,21 @@
         <footer class="main-footer"><span>十孔谱本 / 第一版</span><span>只管慢慢练，音符会连成歌。</span></footer>
       </main>
     </div>
+
+    <dialog id="pitch-dialog" aria-labelledby="pitch-title" aria-describedby="pitch-instructions">
+      <div class="dialog-header">
+        <div><p>A 调十孔口琴 · 标准 Richter 排列</p><h2 id="pitch-title">孔位发音图</h2></div>
+        <form method="dialog"><button class="icon-button" type="submit" aria-label="关闭孔位发音图" autofocus>×</button></form>
+      </div>
+      <div class="pitch-content">
+        <p id="pitch-instructions">点音名试听参考音。字母后的数字表示八度，A4 = 440 Hz。</p>
+        <div class="pitch-map" id="pitch-map">
+          <div class="pitch-axis" aria-hidden="true"><span>孔号</span><span class="blow">吹气</span><span class="draw">吸气</span><span>压音</span></div>
+        </div>
+        <p class="pitch-legend">孔号前的负号表示吸气，每个 <code>'</code> 表示压低一个半音。例如 <code>-3''</code> 是第 3 孔吸气压低两个半音。横线表示该孔没有整半音压音。</p>
+      </div>
+      <p class="pitch-readout" id="pitch-readout" role="status"></p>
+    </dialog>
 
     <dialog id="guide-dialog" aria-labelledby="guide-title">
       <div class="dialog-header"><div><p>开始之前，花一分钟</p><h2 id="guide-title">第一次吹口琴</h2></div><button id="close-guide" class="icon-button" type="button" aria-label="关闭新手说明">×</button></div>
