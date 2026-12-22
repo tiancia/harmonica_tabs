@@ -27,43 +27,74 @@
 
     <div class="workspace">
       <aside class="sidebar" aria-label="曲目与看谱提示">
-        <div class="library-heading"><h2>我的曲目</h2><span>9 首 · 拖动排序</span></div>
+        <div class="library-heading">
+          <h2>我的曲目</h2>
+          <span>9 首 · <span id="default-order">由易到难</span><button id="reset-order" type="button" hidden>恢复难度排序</button></span>
+        </div>
         <nav class="song-list" aria-label="选择曲目" aria-description="拖动曲目右侧手柄排序。键盘可按 Alt 加上下方向键移动曲目。">
           <button class="song-choice is-selected" data-song="farewell" type="button" aria-current="true">
-            <span class="song-art meadow" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 39c3-11 9-20 20-29M20 40c0-9 5-19 18-27M9 29l11-2-1-9m2 15 10-2-1-9" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="11" r="4" fill="currentColor" opacity=".2"/></svg></span>
+            <svg class="song-art pavilion" viewBox="0 0 40 40" aria-hidden="true">
+              <circle class="tint" cx="28" cy="12" r="6"/>
+              <path class="tint" d="M5 19Q14 16 18 10Q22 16 31 19Z"/>
+              <path d="M18 7v3Q14 16 5 18l4 2h18l4-2q-9-2-13-8M11 20v10m14-10v10M8 30h20M5 33h29M11 26h6m3 0h5"/>
+            </svg>
             <span class="song-choice-copy"><strong>送别</strong><small>入门主旋律</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
           </button>
           <button class="song-choice" data-song="auld-lang-syne" type="button">
-            <span class="song-art melody" aria-hidden="true">♫</span>
+            <svg class="song-art toast" viewBox="0 0 40 40" aria-hidden="true">
+              <path class="tint" d="M9 15h9l-1 5a5 5 0 0 1-10-2Zm13 0h9l2 3a5 5 0 0 1-10 2Z"/>
+              <path d="m11 10 8 3-2 7a5.2 5.2 0 0 1-10-3Zm1 14-3 7m-4-1 8 3m16-23-8 3 2 7a5.2 5.2 0 0 0 10-3Zm-1 14 3 7m4-1-8 3M20 5v3m-5-2 1 2m9-2-1 2"/>
+            </svg>
             <span class="song-choice-copy"><strong>友谊地久天长</strong><small>苏格兰民歌 · 无需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
           </button>
+          <button class="song-choice" data-song="where-we-met" type="button">
+            <svg class="song-art duet" viewBox="0 0 40 40" aria-hidden="true">
+              <path class="tint" d="M25 17h5a5 5 0 0 1 5 5v3a5 5 0 0 1-4 5v4l-6-4h-4a5 5 0 0 1-5-5v-3Z"/>
+              <path d="M10 7h10a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-5l-6 4v-4a5 5 0 0 1-4-5v-5a5 5 0 0 1 5-5Zm19 10h1a5 5 0 0 1 5 5v3a5 5 0 0 1-4 5v4l-6-4h-4a5 5 0 0 1-5-4M11 14h.2m3.8 0h.2m3.8 0h.2M24 25h5"/>
+            </svg>
+            <span class="song-choice-copy"><strong>我们好像在哪见过</strong><small>杨宗纬、叶蓓 · 无需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
+          </button>
           <button class="song-choice" data-song="huang-sha-zi-ma" type="button">
-            <span class="song-art melody" aria-hidden="true">♬</span>
+            <svg class="song-art tea" viewBox="0 0 40 40" aria-hidden="true">
+              <path class="tint" d="M7 21h20q-2 9-10 9T7 21Z"/>
+              <path d="M7 17h21c0 9-4 13-11 13S7 25 7 17Zm21 2h3c5 0 4 8-5 8M5 33h26M13 13c-4-3 3-4 0-7m7 7c-4-3 3-4 0-7"/>
+            </svg>
             <span class="song-choice-copy"><strong>慌啥子嘛</strong><small>赵本山版 · 无需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
           </button>
-          <button class="song-choice" data-song="red-high-heels" data-insert-before="if-love-had-providence" type="button">
-            <span class="song-art melody" aria-hidden="true">👠</span>
-            <span class="song-choice-copy"><strong>红色高跟鞋</strong><small>蔡健雅 · 哼唱段需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
-          </button>
-          <button class="song-choice" data-song="human-resonance" data-insert-before="if-love-had-providence" type="button">
-            <span class="song-art melody" aria-hidden="true">♫</span>
+          <button class="song-choice" data-song="human-resonance" type="button">
+            <svg class="song-art resonance" viewBox="0 0 40 40" aria-hidden="true">
+              <circle class="tint" cx="20" cy="16" r="10"/>
+              <path d="M15 8v10a5 5 0 0 0 10 0V8m-5 15v10m-3 0h6M10 12q-3 4 0 8M6 9q-5 7 0 14m24-11q3 4 0 8m4-11q5 7 0 14"/>
+            </svg>
             <span class="song-choice-copy"><strong>人间共鸣</strong><small>李健 · 无需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
           </button>
+          <button class="song-choice" data-song="red-high-heels" type="button">
+            <svg class="song-art heel" viewBox="0 0 40 40" aria-hidden="true">
+              <path fill="currentColor" fill-opacity=".65" d="M9 8c5 2 8 16 15 16l5-1 5 4q3 4-3 4h-9c-5 0-6-10-12-11L9 31H7L6 18Q5 13 9 8Z"/>
+            </svg>
+            <span class="song-choice-copy"><strong>红色高跟鞋</strong><small>蔡健雅 · 哼唱段需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
+          </button>
+          <button class="song-choice" data-song="lake-baikal" type="button">
+            <svg class="song-art lake" viewBox="0 0 40 40" aria-hidden="true">
+              <circle class="tint" cx="26" cy="12" r="6"/>
+              <path class="tint" d="m4 22 10-13 10 13Z"/>
+              <path d="m4 22 10-13 10 13m-4-6 3-3 12 9H4m5 5h10m5 0h7m-17 5h12"/>
+            </svg>
+            <span class="song-choice-copy"><strong>贝加尔湖畔</strong><small>李健 · 低音&nbsp;6&nbsp;需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
+          </button>
           <button class="song-choice" data-song="if-love-had-providence" type="button">
-            <span class="song-art melody" aria-hidden="true">♪</span>
+            <svg class="song-art love" viewBox="0 0 40 40" aria-hidden="true">
+              <path fill="currentColor" fill-opacity=".18" d="M18 33C13 29 5 23 5 17a7 7 0 0 1 13-4 7 7 0 0 1 13 4q0 6-13 16Z"/>
+              <path fill="#f2e3ef" d="M30 4q0 6-6 6 6 0 6 6 0-6 6-6-6 0-6-6Z"/>
+            </svg>
             <span class="song-choice-copy"><strong>假如爱有天意</strong><small>李健 · 需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
           </button>
           <button class="song-choice" data-song="shijiazhuang" type="button">
-            <span class="song-art city" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M6 39h36M10 39V20h13v19m0-10h15v10M15 20V9h4v11m8 15h2m3 0h2M14 26h5m-5 6h5" stroke="currentColor" stroke-width="1.5"/></svg></span>
+            <svg class="song-art city" viewBox="0 0 40 40" aria-hidden="true">
+              <path class="tint" d="M7 32V12h5v10l10-6v6l10-6v16Z"/>
+              <path d="M4 32h32M7 32V12h5v10l10-6v6l10-6v16M10 8q2-4 6-2t6-1M12 27h2m5 0h2m5 0h2"/>
+            </svg>
             <span class="song-choice-copy"><strong>杀死那个石家庄人</strong><small id="custom-song-status">进阶练习 · 需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
-          </button>
-          <button class="song-choice" data-song="where-we-met" type="button">
-            <span class="song-art melody" aria-hidden="true">♫</span>
-            <span class="song-choice-copy"><strong>我们好像在哪见过</strong><small>杨宗纬、叶蓓 · 无需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
-          </button>
-          <button class="song-choice" data-song="lake-baikal" type="button">
-            <span class="song-art melody" aria-hidden="true">♪</span>
-            <span class="song-choice-copy"><strong>贝加尔湖畔</strong><small>李健 · 低音 6 需压音</small></span><span class="song-grip" aria-hidden="true" title="拖动排序">⠿</span>
           </button>
         </nav>
         <p id="song-order-status" class="sr-only" role="status"></p>

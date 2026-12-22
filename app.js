@@ -486,19 +486,18 @@
     const list = document.querySelector(".song-list");
     const orderKey = "ten-hole-songbook.song-order.v1";
     const choices = new Map(Array.from(list.children, (button) => [button.dataset.song, button]));
+    const defaultOrder = [...choices.keys()];
+    const resetOrder = $("reset-order");
     try {
       const saved = JSON.parse(localStorage.getItem(orderKey));
       if (Array.isArray(saved)) {
         const order = [...new Set(saved)].filter((id) => choices.has(id));
-        let previousId = null;
-        for (const [id, button] of choices) {
+        // 新曲跟在难度相邻的上一首之后，保留已排曲目的相对顺序。
+        defaultOrder.forEach((id, index) => {
           if (!order.includes(id)) {
-            const beforeIndex = order.indexOf(button.dataset.insertBefore);
-            const position = beforeIndex >= 0 ? beforeIndex : order.indexOf(previousId) + 1;
-            order.splice(position, 0, id);
+            order.splice(order.indexOf(defaultOrder[index - 1]) + 1, 0, id);
           }
-          previousId = id;
-        }
+        });
         list.append(...order.map((id) => choices.get(id)));
       }
     } catch {
@@ -509,20 +508,40 @@
     let drag = null;
     let suppressClick = false;
 
+    function updateOrderControl() {
+      const isDefault = defaultOrder.every((id, index) => list.children[index].dataset.song === id);
+      $("default-order").hidden = !isDefault;
+      resetOrder.hidden = isDefault;
+      return isDefault;
+    }
+    updateOrderControl();
+
+    function saveOrder(message) {
+      const isDefault = updateOrderControl();
+      try {
+        if (isDefault) localStorage.removeItem(orderKey);
+        else localStorage.setItem(orderKey, JSON.stringify(Array.from(list.children, (item) => item.dataset.song)));
+        status.className = "sr-only";
+        status.textContent = message;
+      } catch {
+        status.className = "sidebar-note";
+        status.textContent = "顺序已调整。当前浏览器无法保存，刷新后可能恢复之前的顺序。";
+      }
+    }
+
+    resetOrder.addEventListener("click", () => {
+      list.append(...choices.values());
+      saveOrder("已恢复由易到难的曲目顺序。");
+      list.querySelector(".is-selected").focus({ preventScroll: true });
+    });
+
     function moveSong(button, target) {
       const order = Array.from(list.children);
       const index = order.indexOf(target);
       if (index > order.indexOf(button)) target.after(button);
       else target.before(button);
       button.focus({ preventScroll: true });
-      try {
-        localStorage.setItem(orderKey, JSON.stringify(Array.from(list.children, (item) => item.dataset.song)));
-        status.className = "sr-only";
-        status.textContent = `《${button.querySelector("strong").textContent}》已移到第 ${index + 1} 首。`;
-      } catch {
-        status.className = "sidebar-note";
-        status.textContent = "顺序已调整。当前浏览器无法保存，刷新后会恢复默认顺序。";
-      }
+      saveOrder(`《${button.querySelector("strong").textContent}》已移到第 ${index + 1} 首。`);
     }
 
     function dropTarget(event) {
